@@ -74,8 +74,7 @@ The registered graph proof continues to use its proved global repair bound.
 The new manuscript's full Transition/Terminal/Round construction and cost
 theorem are not asserted as end-to-end Lean results. In particular, its latency
 maximum needs a domain restriction and its finite-depth existence argument
-needs completion. [ADVISOR_ALIGNMENT.md](ADVISOR_ALIGNMENT.md#september-18-review)
-records the remaining issues. The verified 17-layer result is unchanged.
+needs completion.
 
 ## Public results
 
