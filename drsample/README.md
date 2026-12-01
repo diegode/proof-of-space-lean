@@ -1,6 +1,6 @@
 # Robustness results from the current paper
 
-This project is being aligned with `paper/finalnew/sections/robustness.tex`
+This project is being aligned with `robustness.tex`
 and `robustnessproof.tex`. **All ten required labeled results have complete Lean proofs**
 exposed through [Solution.lean](Solution.lean), which proves the block sampler
 theorems and imports the other proofs. [Challenge.lean](Challenge.lean) contains
@@ -105,16 +105,15 @@ The `m` full blocks give failure at most `exp(-m)`. For width `b = 3qs`, the bud
 is `e = floor(αm/(q+1))`. Both sampler applications use this same lemma with `β = 1/2`.
 
 The fractional conversion follows the statement of
-[Blocki--Zhou, Theorem 4](https://doi.org/10.1007/978-3-319-70500-2_15),
-checked against the local Zotero item `JLUWR5RH` (attachment `PMHMDREK`).
+[Blocki--Zhou, Theorem 4](https://doi.org/10.1007/978-3-319-70500-2_15).
 Its Lean proof uses a residue-class cover of vertices ending long paths,
 plus deleted vertices and the final partial block, in place of the paper's
 greedy interval procedure. The reverse graph preserves block robustness;
 applying the conversion in both orders proves the two-sided claim.
 
 Valiant's bound was checked against Lemma 2.2 of
-[Alwen--Blocki--Harsha](https://doi.org/10.1145/3133956.3134031), local Zotero
-item `A3LAU3M7` (attachment `2M8AVSYF`). The Lean proof deletes destinations
+[Alwen--Blocki--Harsha](https://doi.org/10.1145/3133956.3134031).
+The Lean proof deletes destinations
 of edges in the selected classes and bounds path length by distinct surviving
 bit patterns. Balanced reduction uses `k = ceil(log₂ ceil(log₂ n))`, which gives
 the same asymptotic bound as the paper's choice.
