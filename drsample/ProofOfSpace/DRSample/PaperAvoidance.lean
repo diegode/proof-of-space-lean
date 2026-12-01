@@ -1,5 +1,7 @@
 import ProofOfSpace.DRSample.GeneralParameters
 
+/-! # The sampler-avoidance criterion and its application to parent draws -/
+
 namespace ProofOfSpaceStatement
 open Finset Filter ProofOfSpace.DRSample
 
@@ -65,5 +67,56 @@ theorem sampler_avoidance {β : ℝ} (hβ : 0 < β) (hβ1 : β < 1) :
       toFiniteLaw, incomingProbability]
   rw [heq] at h
   exact h
+
+/-- Transfer a bound on whole incoming-edge sets to a sampler's parent draws.
+The ordered graph includes line edges and discards a dummy draw at vertex zero. -/
+theorem apply_incoming_bound {n e b : ℕ} {d success : ℝ}
+    (bound : ∀ law : Fin n → FiniteDistribution (Finset (Fin n)),
+      SupportedIncomingEdges law → HarmonicAvoidance law →
+      success ≤ incomingProbability law (fun sets => GraphBlockDepthRobust (incomingEdge sets) e d b))
+    (p : ℕ → FiniteLaw (Finset (Fin n)))
+    (avoid : ∀ v < n, ∀ A : Finset (Fin n),
+      (p v).probability (fun parents => Disjoint parents A) ≤
+        Real.exp (-(1 / (Real.logb 2 n + 1)) * ∑ u ∈ A, harmonicAt n v u)) :
+    success ≤ (FiniteLaw.pi (fun v : Fin n => p v.val)).probability
+      (fun sets => BlockDepthRobust (incomingGraph sets) e d b) := by
+  classical
+  let parents (v : Fin n) (A : Finset (Fin n)) :=
+    univ.filter fun u : Fin n => u < v ∧ (u.val + 1 = v.val ∨ u ∈ A)
+  let actual (v : Fin n) := (p v.val).map (parents v)
+  let law (v : Fin n) : FiniteDistribution (Finset (Fin n)) :=
+    ⟨(actual v).weight, (actual v).nonneg, (actual v).total⟩
+  have supported : SupportedIncomingEdges law := by
+    intro v P hpos
+    obtain ⟨A, rfl⟩ : ∃ A, parents v A = P := by
+      by_contra! h
+      change 0 < ((p v.val).map (parents v)).weight P at hpos
+      rw [← FiniteLaw.probability_singleton, FiniteLaw.probability_map] at hpos
+      simp [FiniteLaw.probability, h] at hpos
+    refine ⟨fun u hu => (mem_filter.mp hu).2.1, fun u hu => ?_⟩
+    exact mem_filter.mpr ⟨mem_univ _, by change u.val < v.val; omega, Or.inl hu⟩
+  have harmonic : HarmonicAvoidance law := by
+    intro v A hA
+    change ((p v.val).map (parents v)).probability _ ≤ _
+    rw [FiniteLaw.probability_map]
+    have h := avoid v.val v.isLt A
+    have mass : (∑ u ∈ A, harmonicAt n v.val u) = ∑ u ∈ A, (1 : ℝ) / (v.val - u.val : ℕ) :=
+      sum_congr rfl fun u hu => if_pos (hA u hu)
+    rw [mass] at h
+    apply le_trans _ h
+    apply FiniteLaw.probability_mono
+    intro P hP
+    exact disjoint_left.mpr fun u hu ha => (disjoint_left.mp hP)
+      (mem_filter.mpr ⟨mem_univ _, hA u ha, Or.inr hu⟩) ha
+  have h := bound law supported harmonic
+  change success ≤ (FiniteLaw.pi actual).probability _ at h
+  rw [← FiniteLaw.pi_map (fun v : Fin n => p v.val) parents, FiniteLaw.probability_map] at h
+  have edges (sets : Fin n → Finset (Fin n)) :
+      incomingEdge (fun v => parents v (sets v)) = incomingEdge sets := by
+    funext u v
+    apply propext
+    simp only [incomingEdge, parents, mem_filter, mem_univ, true_and]
+    tauto
+  simpa only [edges, ← incomingGraph_statement] using h
 
 end ProofOfSpaceStatement

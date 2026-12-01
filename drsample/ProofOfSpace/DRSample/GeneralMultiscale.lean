@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Complex.ExponentialBounds
 import ProofOfSpace.DRSample.GeneralLabels
 import ProofOfSpace.DRSample.Multiscale
 import ProofOfSpace.DRSample.SampleMap
@@ -15,13 +16,21 @@ theorem multiscale_fraction {α : ℝ} (hα : 0 < α) (hα1 : α < 1) :
       (independentSamples p M).probability (fun s =>
         DepthRobust (exposedGraph M s) (Nat.floor (α * M))
           ((M : ℝ) / c * Real.exp (-c / lambda))) ≥
-        1 - Real.exp (-(2 - Real.log 3) * M) := by
+        1 - Real.exp (-(M : ℝ)) := by
   obtain ⟨c, hc, hlabels⟩ := shallow_labels_fraction hα hα1
-  refine ⟨4 * c, by positivity, ?_⟩
+  refine ⟨5 * c, by positivity, ?_⟩
   intro M hM p lambda hlambda havoid
-  have hmass := (independentSamples p M).uniform_mass_bound M lambda hlambda actualMass
+  have hmass := (independentSamples p M).uniform_mass_bound_at M lambda (5 / 2) hlambda actualMass
     (actualMass_moment p hlambda havoid)
-  apply hmass.trans
+  have hlog : Real.log 3 ≤ 3 / 2 := by
+    have h := Real.log_le_log (by norm_num : (0 : ℝ) < 3) (by norm_num : (3 : ℝ) ≤ 2 ^ 2)
+    rw [Real.log_pow] at h
+    norm_num at h
+    linarith only [h, Real.log_two_lt_d9]
+  refine le_trans ?_ (hmass.trans ?_)
+  · apply sub_le_sub_left
+    apply Real.exp_le_exp.mpr
+    nlinarith [mul_nonneg (sub_nonneg.mpr hlog) (Nat.cast_nonneg M : (0 : ℝ) ≤ M)]
   apply FiniteLaw.probability_mono
   intro s hs S hS
   have hsmall : ((natDeleted S).card : ℝ) ≤ α * M := by
@@ -40,7 +49,7 @@ theorem multiscale_fraction {α : ℝ} (hα : 0 < α) (hα1 : α < 1) :
   apply path_of_le_labelDepth S s (by positivity)
   apply le_trans ?_ hshallow
   have hM0 : (0 : ℝ) < M := by exact_mod_cast hM
-  have hexp : -(4 * c) / lambda ≤ -c * actualMass S s / M := by
+  have hexp : -(5 * c) / lambda ≤ -c * actualMass S s / M := by
     apply (div_le_div_iff₀ hlambda hM0).mpr
     have hb := (le_div_iff₀ hlambda).mp (hs S)
     nlinarith [mul_le_mul_of_nonneg_left hb hc.le]

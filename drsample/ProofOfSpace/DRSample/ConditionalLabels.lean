@@ -317,7 +317,7 @@ end ProofOfSpace.DRSample
 namespace ProofOfSpaceStatement
 open Finset Classical ProofOfSpace.DRSample
 
-/-- `thm:multiscale`: arbitrary joint positive integer labels satisfying the
+/-- A variant for arbitrary joint positive integer labels satisfying the
 conditional-height bound, uniformly over all deletion sets. -/
 theorem conditional_multiscale {α : ℝ} (hα : 0 < α) (hα1 : α < 1) :
     ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, 0 < n → ∀ lambda : ℝ, 0 < lambda →

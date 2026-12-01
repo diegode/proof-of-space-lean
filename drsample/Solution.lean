@@ -1,6 +1,5 @@
 import ProofOfSpace.DRSample.ConditionalLabels
 import ProofOfSpace.DRSample.PaperOptimality
-import ProofOfSpace.DRSample.AsymptoticRobustness
 import ProofOfSpace.DRSample.PaperAvoidance
 import ProofOfSpace.DRSample.PaperSubsequence
 import ProofOfSpace.DRSample.GeneralLabels
@@ -37,13 +36,15 @@ theorem drsample_conjecture2 :
           drsampleProbability n (fun parents => DRSampleBlockDepthRobust parents
             e (c * n / (Real.logb 2 n) ^ ε) b) ≥
           1 - Real.exp (-c * (ε * n / L)) := by
-  refine ⟨1 / 200000, 2000, by norm_num, by norm_num, ?_⟩
+  obtain ⟨c, C, hc, hC, hparams⟩ := sampler_avoidance
+    (β := 1 / 2) (by norm_num) (by norm_num)
+  refine ⟨c, C, hc, hC, ?_⟩
   intro ε hε hε1
-  filter_upwards [eventually_avoidance_robustness hε hε1] with n hn
-  obtain ⟨hn, e, b, heLo, heHi, hbLo, hbHi, hrobust⟩ := hn
+  filter_upwards [hparams ε hε hε1, eventually_ge_atTop 2] with n hn hn2
+  obtain ⟨e, b, heLo, heHi, hbLo, hbHi, _, hrobust⟩ := hn
   refine ⟨e, b, heLo, heHi, hbLo, hbHi, ?_⟩
   have hn0 : 0 < n := by omega
-  have h := hrobust (drIncomingLaw hn0)
+  have h := apply_incoming_bound hrobust (drIncomingLaw hn0)
     (fun _ hv A => drIncomingLaw_avoidance_sharp (by omega) hv A)
   simp_rw [drIncomingLaw_as_map] at h
   rw [← FiniteLaw.pi_map, FiniteLaw.probability_map] at h
@@ -63,14 +64,16 @@ theorem bucketSample_block_robustness :
           bucketSampleProbability n r (fun parents => MultiSampleBlockDepthRobust parents
             e (c * n / (Real.logb 2 n) ^ ε) b) ≥
           1 - Real.exp (-c * (ε * n / L)) := by
-  refine ⟨1 / 200000, 2000, by norm_num, by norm_num, ?_⟩
+  obtain ⟨c, C, hc, hC, hparams⟩ := sampler_avoidance
+    (β := 1 / 2) (by norm_num) (by norm_num)
+  refine ⟨c, C, hc, hC, ?_⟩
   intro ε hε hε1 r hr
-  filter_upwards [eventually_avoidance_robustness hε hε1] with n hn
-  obtain ⟨hn, e, b, heLo, heHi, hbLo, hbHi, hrobust⟩ := hn
+  filter_upwards [hparams ε hε hε1, eventually_ge_atTop 2] with n hn hn2
+  obtain ⟨e, b, heLo, heHi, hbLo, hbHi, _, hrobust⟩ := hn
   refine ⟨e, b, heLo, heHi, hbLo, hbHi, ?_⟩
   have hn0 : 0 < n := by omega
   have hr0 : 0 < r := by omega
-  have h := hrobust (bucketIncomingLaw hn0 hr0)
+  have h := apply_incoming_bound hrobust (bucketIncomingLaw hn0 hr0)
     (fun _ hv A => bucketIncomingLaw_avoidance_sharp (by omega) hr0 hv A)
   simp only [bucketIncomingLaw] at h
   rw [parentSetLaw_block_probability] at h

@@ -6,7 +6,7 @@ open Finset ProofOfSpace.DRSample
 
 /-- Lemma `lem:dr-subsequence`: a strictly increasing subsequence within any
 chosen index set, with the paper's exponential reciprocal-distance bound. -/
-theorem dr_subsequence {n : ℕ} (_hn : 1 ≤ n) (a : ℕ → ℤ)
+theorem dr_subsequence {n : ℕ} (a : ℕ → ℤ)
     (T : Finset ℕ) (hT : T ⊆ range n) :
     ∃ I ⊆ T, (∀ i ∈ I, ∀ j ∈ I, i < j → a i < a j) ∧
       (∑ j ∈ T, Real.exp (-comparisonCost a n j)) ≤ (I.card : ℝ) := by

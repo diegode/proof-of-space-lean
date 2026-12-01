@@ -20,8 +20,8 @@ def drsampleBucket (v k : ℕ) : Finset (Fin (v + 1)) :=
 noncomputable def drsampleParentProbability {n : ℕ} (v u : Fin n) : ℝ := by
   classical
   exact if 2 ≤ v.val then
-    ∑ k : Fin (Nat.clog 2 (v.val + 1)),
-      ((1 : ℝ) / (Nat.clog 2 (v.val + 1) : ℕ)) *
+    ∑ k : Fin (Nat.log 2 (v.val + 1) + 1),
+      ((1 : ℝ) / (Nat.log 2 (v.val + 1) + 1 : ℕ)) *
         ∑ r ∈ drsampleBucket v.val (k.val + 1),
           if v.val - r.val = u.val then
             (1 : ℝ) / (drsampleBucket v.val (k.val + 1)).card else 0

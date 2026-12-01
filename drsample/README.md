@@ -42,7 +42,7 @@ Both directions hold on the same block-robustness event.
 | `cor:balanced-robustness-optimality` | Proved: `balanced_robustness_optimality` |
 | `lem:dr-subsequence` | Proved: `dr_subsequence` |
 | `lem:dr-labels` | Proved: `dr_labels`, for every `0 < α < 1` |
-| `thm:multiscale` | Proved: `conditional_multiscale`, for arbitrary joint positive integer labels and every `0 < α < 1` |
+| `thm:multiscale` | Proved: `ProofOfSpace.DRSample.multiscale_fraction` for independent incoming-edge sets and every `0 < α < 1` |
 
 The two algorithms are defined by the exact finite distributions below.
 Section and equation labels are represented by the surrounding definitions and
@@ -53,7 +53,7 @@ has separate DRSample and BucketSample statements.
 ## Distributions and events
 
 All graphs include predecessor edges. DRSample independently chooses one
-bucket in `1,…,ceil(log₂(v+1))`, caps its upper endpoint at `v`, and uniformly
+bucket in `1,…,floor(log₂(v+1))+1`, caps its upper endpoint at `v`, and uniformly
 draws a length from `max(2,ceil(upper/2)),…,upper`.
 
 BucketSample uses the same fine position `rv` for all `r` independent draws
@@ -79,14 +79,12 @@ at zero.
 - `PaperSubsequence.lean`: the paper's increasing-subsequence lemma, using
   the existing finite pivot proof.
 - `GeneralLabels.lean`: arbitrary deletion fractions, accounting for the
-  overlap of the two exceptional sets; the density threshold is `(q-1)/q`.
+  overlap of the two exceptional sets; the density threshold is `(3+α)/4`.
 - `GeneralMultiscale.lean`: the independent-graph multiscale bound for any
-  fixed deletion fraction, with failure `exp(-(2-ln 3)n)`.
-- `GeneralBlocks.lean`: shift averaging and path lifting at that fraction.
+  fixed deletion fraction, with failure at most `exp(-n)`.
+- `GeneralBlocks.lean`: the fixed partition into three equal parts, path lifting, and the bound of `q+1` touched blocks per deletion interval.
 - `GeneralParameters.lean`, `PaperAvoidance.lean`: asymptotic parameters with
   `eb ≥ βn` and the public sampler-avoidance statement.
-- `AsymptoticRobustness.lean`: a fixed-fraction parameter choice sufficient
-  for the DRSample and BucketSample statements.
 - `Valiant.lean`: the exact finite depth-reduction theorem, selecting the
   cheapest binary edge classes and counting the remaining bit patterns.
 - `PaperOptimality.lean`: the balanced bound `min(e,d) = O(n/L(n))` and
@@ -101,10 +99,10 @@ at zero.
 - `PaperFractional.lean`: two-sided fractional robustness for both samplers,
   with constants uniform in the exponent and number of bucket draws.
 
-The proof retains the existing integer block geometry (`20a` vertices per full
-block) and chooses `a` proportional to `L(n)/ε`. Its internal constants differ
-from the appendix's choices; the stated asymptotic orders and dependencies agree.
-Historical finite estimates remain available in supporting files.
+The proof takes `L = log₂ n`, `s = ceil(3c(L+1)/(ε ln L))` and `m = n div (3s)`.
+An edge from a last third to a first third gives harmonic coefficient `s/(3(L+1))`.
+The `m` full blocks give failure at most `exp(-m)`. For width `b = 3qs`, the budget
+is `e = floor(αm/(q+1))`. Both sampler applications use this same lemma with `β = 1/2`.
 
 The fractional conversion follows the statement of
 [Blocki--Zhou, Theorem 4](https://doi.org/10.1007/978-3-319-70500-2_15),

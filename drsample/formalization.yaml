@@ -70,7 +70,7 @@ status:
     and Comparator. Supporting results prove arbitrary-fraction graph multiscale
     bounds, block lifting, parameter selection with eb >= beta n, and asymptotic
     domination of the samplers' deletion budgets by their certified depths.
-    The general multiscale theorem allows unbounded dependent integer labels.
+    An additional conditional-label theorem allows unbounded dependent integer labels.
     The cited BRG pebbling corollary is out of scope and is not used.
     No unproved paper result is assumed in the proofs.
   sorry_count: 0
@@ -128,8 +128,8 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
-    - declaration: "ProofOfSpaceStatement.conditional_multiscale"
-      file: "ProofOfSpace/DRSample/ConditionalLabels.lean"
+    - declaration: "ProofOfSpace.DRSample.multiscale_fraction"
+      file: "ProofOfSpace/DRSample/GeneralMultiscale.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       literature_dependencies: []
@@ -154,10 +154,10 @@ fidelity:
     Fractional constants depend only on f < 1/2. A residue-class cover replaces
     the greedy procedure in Blocki--Zhou Theorem 4, accounts for truncated blocks,
     and proves both directions by reversing the same sampled graph.
-    The proof retains integer blocks of size 20a and the existing triangular port
-    geometry, with a proportional to L(n)/epsilon. The density threshold in the
-    label proof is (q-1)/q for a suitable q depending on alpha; these internal
-    choices differ from the appendix but yield its stated bounds. Valiant's bound
+    The block proof uses one fixed partition of length 3s and the first and last
+    thirds of each full block. Its scale, interval budget, and failure probability
+    follow the appendix. The label proof uses its density threshold (3+alpha)/4.
+    Valiant's bound
     uses binary edge classes. Balanced reduction uses k = ceil(log_2 ceil(log_2 n))
     instead of ceil(log_2 L(n)), yielding the same asymptotic order. The conditional
     label theorem uses a PMF on the joint array of all labels and states positivity
@@ -179,7 +179,7 @@ alignment:
       lean: "ProofOfSpaceStatement.drsample_conjecture2"
       module: "Solution"
       status: "proved in the current paper's generality"
-    - source: "paper/finalnew/sections/robustness.tex, lem:sampler-avoidance"
+    - source: "paper/finalnew/sections/robustnessproof.tex, lem:sampler-avoidance"
       lean: "ProofOfSpaceStatement.sampler_avoidance"
       module: "Solution"
       status: "proved in the current paper's generality"
@@ -216,6 +216,6 @@ alignment:
       module: "Solution"
       status: "proved in the current paper's generality"
     - source: "paper/finalnew/sections/robustnessproof.tex, thm:multiscale"
-      lean: "ProofOfSpaceStatement.conditional_multiscale"
+      lean: "ProofOfSpace.DRSample.multiscale_fraction"
       module: "Solution"
       status: "proved in the current paper's generality"

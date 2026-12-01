@@ -1,6 +1,6 @@
 import ProofOfSpace.DRSample.Valiant
 import ProofOfSpace.DRSample.PaperWidth
-import ProofOfSpace.DRSample.AsymptoticRobustness
+import ProofOfSpace.DRSample.LogEstimates
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-! # Balanced robustness is asymptotically optimal

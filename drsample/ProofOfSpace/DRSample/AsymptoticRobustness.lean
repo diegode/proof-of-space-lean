@@ -2,48 +2,9 @@ import ProofOfSpace.DRSample.ShiftedRobustness
 import ProofOfSpace.DRSample.LogEstimates
 import ProofOfSpace.DRSample.MultiSamplerRegistry
 
-/-! # Exponent-dependent sampler bounds
-
-The current paper states asymptotic bounds for every fixed exponent in `(0,1)`.
-We reuse the finite avoidance estimate with a block scale proportional to
-`L(n) / ε`. The constants below are proof witnesses, not paper parameters.
-This specializes the sampler avoidance argument to a fixed deletion fraction;
-it does not assert the paper's general `eb ≥ β n` version.
--/
+/-! # Earlier fixed-fraction bounds with explicit numerical constants -/
 namespace ProofOfSpace.DRSample
 open Finset Filter
-
-noncomputable def robustnessScale (n : ℕ) : ℝ :=
-  Real.logb 2 n / Real.logb 2 (Real.logb 2 n)
-
-theorem robustnessScale_bounds {n : ℕ} (hn : 2 ^ 120 ≤ n) :
-    16 ≤ robustnessScale n ∧ robustnessScale n ≤ Real.logb 2 n := by
-  obtain ⟨hx, hy, hxy, _⟩ := log_parameters hn
-  have hy0 : 0 < Real.logb 2 (Real.logb 2 n) := by linarith
-  constructor
-  · exact (le_div_iff₀ hy0).mpr hxy
-  · apply (div_le_iff₀ hy0).mpr
-    nlinarith
-
-theorem eventually_scale_small_const (C : ℝ) (hC : 0 < C) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, 2 ^ 120 ≤ n ∧
-      C * (robustnessScale n / ε) ^ 2 ≤ n := by
-  have hsmall := (Real.isLittleO_pow_logb_id_atTop (b := (2 : ℝ)) (n := 2)).bound
-    (show 0 < ε ^ 2 / C by positivity)
-  have hnat := tendsto_natCast_atTop_atTop.eventually hsmall
-  filter_upwards [eventually_ge_atTop (2 ^ 120), hnat] with n hn hs
-  have hL := robustnessScale_bounds hn
-  have hx : 0 ≤ Real.logb 2 n := by linarith [hL.1, hL.2]
-  simp only [Real.norm_eq_abs, id_eq] at hs
-  rw [abs_of_nonneg (sq_nonneg (Real.logb 2 n)),
-    abs_of_nonneg (Nat.cast_nonneg n : (0 : ℝ) ≤ n)] at hs
-  refine ⟨hn, ?_⟩
-  rw [div_pow, ← mul_div_assoc]
-  apply (div_le_iff₀ (sq_pos_of_pos hε)).mpr
-  rw [div_mul_eq_mul_div] at hs
-  have hs := (le_div_iff₀ hC).mp hs
-  have hsq := sq_le_sq₀ (by linarith : 0 ≤ robustnessScale n) hx |>.mpr hL.2
-  nlinarith [mul_le_mul_of_nonneg_left hsq hC.le]
 
 set_option maxHeartbeats 800000 in
 -- The numerical bounds combine rounded parameters, logarithms, and exponentials.

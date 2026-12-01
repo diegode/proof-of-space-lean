@@ -1,5 +1,5 @@
 import ProofOfSpace.DRSample.GeneralBlocks
-import ProofOfSpace.DRSample.AsymptoticRobustness
+import ProofOfSpace.DRSample.LogEstimates
 
 namespace ProofOfSpace.DRSample
 open Finset Filter
@@ -22,222 +22,169 @@ theorem eventually_avoidance_product {β : ℝ} (hβ : 0 < β) (hβ1 : β < 1) :
           (FiniteLaw.pi (fun v : Fin n => p v.val)).probability (fun sets =>
             BlockDepthRobust (incomingGraph sets) e (c * n / (Real.logb 2 n) ^ ε) b) ≥
             1 - Real.exp (-c * (ε * n / robustnessScale n)) := by
-  let δ := 1 - β
   let α := (1 + β) / 2
-  have hδ : 0 < δ := by dsimp [δ]; linarith
   have hα : 0 < α := by dsimp [α]; linarith
   have hα1 : α < 1 := by dsimp [α]; linarith
+  have hgap : 0 < α - β := by dsimp [α]; linarith
+  obtain ⟨q, hq⟩ := exists_nat_gt (β / (α - β))
+  have hqβ := (div_lt_iff₀ hgap).mp hq
+  have hq0 : (0 : ℝ) < q := lt_trans (by positivity) hq
+  have hden : 0 < (q : ℝ) + 1 := by positivity
+  let γ := α * q / (q + 1 : ℝ)
+  have hγ : β < γ := (lt_div_iff₀ hden).mpr (by nlinarith only [hqβ])
+  have hγ0 : 0 < γ := hβ.trans hγ
   let k := multiscaleConstant α hα hα1
   have hk : 0 < k := multiscaleConstant_pos α hα hα1
-  let K := 1 + k
-  let D := 20 * (K + 1)
-  let A := 8 / δ
-  let H := (A + 1) * D
-  have hK : 1 ≤ K := by dsimp [K]; linarith
-  have hD : 0 < D := by dsimp [D]; positivity
+  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  -- A times the paper's scale is the leading term of the third width.
+  let A := 3 * k / Real.log 2
+  let D := 3 * (2 * A + 1)
   have hA : 0 < A := by dsimp [A]; positivity
-  have hH : 0 < H := by dsimp [H]; positivity
-  let c := min (α / (4 * (H + D))) (min 1 (min (9 / (40 * k)) (1 / (4 * D))))
+  have hD : 0 < D := by dsimp [D]; positivity
+  let c := min (β / (q * D)) (min (3 * q * A) (min (1 / (6 * k)) (1 / (2 * D))))
+  let C := max (q * D) (1 / (3 * A))
   have hc : 0 < c := by dsimp [c]; positivity
-  have hcE : c ≤ α / (4 * (H + D)) := min_le_left _ _
-  have hc1 : c ≤ 1 := (min_le_right _ _).trans (min_le_left _ _)
-  have hcDepth : c ≤ 9 / (40 * k) :=
+  have hC : 0 < C := lt_of_lt_of_le (by positivity : 0 < (q : ℝ) * D) (le_max_left _ _)
+  have hcE : c ≤ β / (q * D) := min_le_left _ _
+  have hcB : c ≤ 3 * q * A := (min_le_right _ _).trans (min_le_left _ _)
+  have hcD : c ≤ 1 / (6 * k) :=
     (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hcFail : c ≤ 1 / (4 * D) :=
+  have hcP : c ≤ 1 / (2 * D) :=
     (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
-  refine ⟨c, H + 1, hc, by positivity, ?_⟩
+  refine ⟨c, C, hc, hC, ?_⟩
   intro ε hε hε1
-  let Q := 1 + 4 * D + 4 * (H + D) / α + 8 * (H + 3 * D) / δ + 4 * D * (D + 1)
-  have hQ : 0 < Q := by dsimp [Q]; positivity
-  have hQE : 0 ≤ 4 * (H + D) / α := by positivity
-  have hQP : 0 ≤ 8 * (H + 3 * D) / δ := by positivity
-  have hQF : 0 ≤ 4 * D * (D + 1) := by positivity
+  let Q := 2 * D + (γ + q) * D / (γ - β)
+  have hQ : 0 < Q := by dsimp [Q]; positivity [sub_pos.mpr hγ]
   filter_upwards [eventually_scale_small_const Q hQ hε] with n hn
-  let q := robustnessScale n / ε
-  let x := Real.logb 2 n
-  have hx : 120 ≤ x := (log_parameters hn.1).1
-  have hx0 : 0 < x := by linarith
-  have hL := robustnessScale_bounds hn.1
-  have hL0 : 0 < robustnessScale n := by linarith [hL.1]
-  have hq : 1 ≤ q := (le_div_iff₀ hε).mpr (by linarith [hL.1])
-  have hq0 : 0 < q := by linarith
-  have hq2 : q ≤ q ^ 2 := by nlinarith
+  let L := Real.logb 2 n
+  let R := robustnessScale n / ε
+  have hL : 120 ≤ L := (log_parameters hn.1).1
+  have hlog : 0 < Real.log L := Real.log_pos (by linarith)
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have hratio : ε * n / robustnessScale n = (n : ℝ) / q := by dsimp [q]; field_simp
-  have hsmall : Q * q ^ 2 ≤ n := hn.2
-  have hterm (z : ℝ) (hz : 0 ≤ z) (hzQ : z ≤ Q) : z * q ≤ (n : ℝ) :=
-    (mul_le_mul_of_nonneg_left hq2 hz).trans
-      ((mul_le_mul_of_nonneg_right hzQ (sq_nonneg q)).trans hsmall)
-  have hDsmall : 4 * D * q ≤ (n : ℝ) := hterm _ (by positivity) (by dsimp [Q]; linarith only [hD, hQE, hQP, hQF])
-  have hEsmall : (4 * (H + D) / α) * q ≤ (n : ℝ) :=
-    hterm _ (by positivity) (by dsimp [Q]; linarith only [hD, hQE, hQP, hQF])
-  have hProdSmall : (8 * (H + 3 * D) / δ) * q ≤ (n : ℝ) :=
-    hterm _ (by positivity) (by dsimp [Q]; linarith only [hD, hQE, hQP, hQF])
-  have hFailSmall : (4 * D * (D + 1)) * q ^ 2 ≤ (n : ℝ) :=
-    (mul_le_mul_of_nonneg_right (show 4 * D * (D + 1) ≤ Q by dsimp [Q]; linarith only [hD, hQE, hQP, hQF])
-      (sq_nonneg q)).trans hsmall
-  let a := Nat.ceil (K * q)
-  let B : ℝ := 20 * a
-  let b := Nat.ceil (A * B)
-  let e := Nat.floor (α * ((n : ℝ) - 2 * B) / (b + B))
-  have haLo : K * q ≤ (a : ℝ) := Nat.le_ceil _
-  have haHi : (a : ℝ) < K * q + 1 := Nat.ceil_lt_add_one (by positivity)
-  have ha : 0 < a := by exact_mod_cast (show (0 : ℝ) < a by nlinarith only [haLo, hK, hq])
-  have hBLo : 20 * K * q ≤ B := by dsimp [B]; nlinarith only [haLo]
-  have hBHi : B ≤ D * q := by dsimp [B, D]; nlinarith only [haHi, hq]
-  have hB1 : 1 ≤ B := by nlinarith only [hBLo, hK, hq]
-  have hB0 : 0 < B := by linarith
-  have hBsmall : 4 * B ≤ (n : ℝ) := by linarith
-  have hnB : 2 * (20 * a) < n := by
-    exact_mod_cast (show 2 * (20 * (a : ℝ)) < n by change 2 * B < n; linarith)
-  have hbLo : A * B ≤ (b : ℝ) := Nat.le_ceil _
-  have hbHi : (b : ℝ) < A * B + 1 := Nat.ceil_lt_add_one (by positivity)
-  have hb : 0 < b := by exact_mod_cast (show (0 : ℝ) < b by positivity)
-  have hbH : (b : ℝ) ≤ H * q := by
-    have h := mul_le_mul_of_nonneg_left hBHi (show 0 ≤ A + 1 by positivity)
-    dsimp [H]
-    nlinarith only [h, hbHi, hB1]
-  have hden : 0 < (b : ℝ) + B := by positivity
-  have hcomplete : (n : ℝ) / 2 ≤ (n : ℝ) - 2 * B := by linarith
-  have hremain : 0 ≤ (n : ℝ) - 2 * B := by linarith only [hcomplete, hn0]
-  have heHi : (e : ℝ) ≤ α * ((n : ℝ) - 2 * B) / (b + B) :=
-    Nat.floor_le (by positivity)
-  have heLo : α * ((n : ℝ) - 2 * B) / (b + B) - 1 < (e : ℝ) :=
-    Nat.sub_one_lt_floor _
-  have hbudget : (e : ℝ) * (b + B) ≤ α * ((n : ℝ) - 2 * B) :=
-    (le_div_iff₀ hden).mp heHi
-  have heLower : α / (4 * (H + D)) * ((n : ℝ) / q) ≤ e := by
-    have hbase : α * (n : ℝ) / (2 * ((H + D) * q)) ≤
-        α * ((n : ℝ) - 2 * B) / (b + B) := by
-      apply (div_le_div_iff₀ (by positivity) hden).mpr
-      have hdenHi : (b : ℝ) + B ≤ (H + D) * q := by nlinarith only [hbH, hBHi]
-      have hmul := mul_le_mul_of_nonneg_left hdenHi (by positivity : 0 ≤ α * (n : ℝ))
-      have hmul2 := mul_le_mul_of_nonneg_left hcomplete (by positivity : 0 ≤ 2 * α * ((H + D) * q))
-      nlinarith only [hmul, hmul2]
-    have htwo : 2 ≤ α * (n : ℝ) / (2 * ((H + D) * q)) := by
-      apply (le_div_iff₀ (by positivity)).mpr
-      have hh := mul_le_mul_of_nonneg_left hEsmall hα.le
-      field_simp at hh
-      nlinarith only [hh]
-    have heq : α / (4 * (H + D)) * ((n : ℝ) / q) =
-        (α * (n : ℝ) / (2 * ((H + D) * q))) / 2 := by field_simp <;> ring
-    rw [heq]
-    linarith
-  have hbudgetN : (e : ℝ) * (b + B) ≤ (n : ℝ) := by
-    apply hbudget.trans
-    calc
-      _ ≤ α * n := mul_le_mul_of_nonneg_left (by linarith only [hB0]) hα.le
-      _ ≤ n := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hα1.le hn0.le
-  have heUpper : (e : ℝ) ≤ (n : ℝ) / q := by
-    apply (le_div_iff₀ hq0).mpr
-    have hpos : 0 ≤ (e : ℝ) := Nat.cast_nonneg e
-    have hbpos : 0 ≤ (b : ℝ) := Nat.cast_nonneg b
-    have hmul := mul_le_mul_of_nonneg_left (show q ≤ (b : ℝ) + B by nlinarith only [hBLo, hK, hq, hbpos]) hpos
-    exact hmul.trans hbudgetN
+  have hR : 1 ≤ R := (le_div_iff₀ hε).mpr (by linarith [(robustnessScale_bounds hn.1).1])
+  have hR0 : 0 < R := by linarith
+  have hscale : 0 < robustnessScale n := by linarith [(robustnessScale_bounds hn.1).1]
+  have hratio : ε * n / robustnessScale n = (n : ℝ) / R := by dsimp [R]; field_simp
+  have hQR : Q * R ≤ n :=
+    (mul_le_mul_of_nonneg_left (show R ≤ R ^ 2 by nlinarith) hQ.le).trans hn.2
+  -- Round the third width up and retain only complete blocks.
+  let s := ⌈3 * k * (L + 1) / (ε * Real.log L)⌉₊
+  let B := 3 * s
+  let M := n / B
+  let b := q * B
+  let e := ⌊α * M / (q + 1 : ℝ)⌋₊
+  have hsLo : 3 * k * (L + 1) / (ε * Real.log L) ≤ s := Nat.le_ceil _
+  have hsHi : (s : ℝ) < 3 * k * (L + 1) / (ε * Real.log L) + 1 :=
+    Nat.ceil_lt_add_one (by positivity)
+  have hs0 : 0 < s := by
+    exact_mod_cast (lt_of_lt_of_le (by positivity : 0 < 3 * k * (L + 1) / (ε * Real.log L)) hsLo)
+  have hAR : A * R = 3 * k * L / (ε * Real.log L) := by
+    change 3 * k / Real.log 2 * (L / (Real.log L / Real.log 2) / ε) = _
+    field_simp
+  have hstep : 3 * k / (ε * Real.log L) ≤ A * R := by
+    rw [hAR]
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    nlinarith only [mul_nonneg hk.le (show 0 ≤ L - 1 by linarith)]
+  have hsum : 3 * k * (L + 1) / (ε * Real.log L) = A * R + 3 * k / (ε * Real.log L) := by
+    rw [hAR]; ring
+  rw [hsum] at hsHi
+  have hARs : A * R ≤ s := by
+    rw [hsum] at hsLo
+    linarith only [hsLo, show 0 < 3 * k / (ε * Real.log L) by positivity]
+  have hBR : (B : ℝ) = 3 * s := by simp [B]
+  have hBlo : 3 * A * R ≤ B := by rw [hBR]; linarith only [hARs]
+  have hBhi : (B : ℝ) ≤ D * R := by rw [hBR]; dsimp [D]; nlinarith only [hsHi, hstep, hR]
+  have hB0 : 0 < B := by dsimp [B]; omega
+  have hBpos : (0 : ℝ) < B := by exact_mod_cast hB0
+  have hsmall : 2 * (B : ℝ) ≤ n := by
+    have h := mul_le_mul_of_nonneg_right (show 2 * D ≤ Q by
+      dsimp [Q]
+      linarith [show 0 ≤ (γ + q) * D / (γ - β) by positivity [sub_pos.mpr hγ]]) hR0.le
+    linarith only [hBhi, h, hQR]
+  -- The gap γ - β absorbs the losses of one partial block and one rounded interval.
+  have hround : (γ + q) * (B : ℝ) ≤ (γ - β) * n := by
+    have h := mul_le_mul_of_nonneg_right (show (γ + q) * D / (γ - β) ≤ Q by dsimp [Q]; linarith) hR0.le
+    have h' : (γ + q) * D * R / (γ - β) ≤ n := by
+      calc _ = ((γ + q) * D / (γ - β)) * R := by ring
+           _ ≤ _ := h.trans hQR
+    have h'' := (div_le_iff₀ (sub_pos.mpr hγ)).mp h'
+    nlinarith only [h'', mul_le_mul_of_nonneg_left hBhi (show 0 ≤ γ + q by positivity)]
+  have hfull : B ≤ n := by exact_mod_cast (show (B : ℝ) ≤ n by linarith)
+  have hMlo : (n : ℝ) ≤ (M + 1 : ℝ) * B := by
+    have h : n < M * B + B := Nat.lt_div_mul_add hB0
+    rw [add_mul, one_mul]
+    exact_mod_cast h.le
+  have hMhi : (M : ℝ) * B ≤ n := by exact_mod_cast Nat.div_mul_le_self n B
+  have hhalf : (n : ℝ) / 2 ≤ M * (B : ℝ) := by nlinarith only [hMlo, hsmall]
+  have heHi : (e : ℝ) * (q + 1) ≤ α * M := (le_div_iff₀ hden).mp (Nat.floor_le (by positivity))
+  have heLo : α * M < ((e : ℝ) + 1) * (q + 1) := (div_lt_iff₀ hden).mp (by
+    linarith only [Nat.sub_one_lt_floor (α * M / (q + 1 : ℝ))])
+  have heBudget : e * (q + 1) ≤ ⌊α * M⌋₊ := Nat.le_floor (by exact_mod_cast heHi)
+  have hbEq : (b : ℝ) = q * (B : ℝ) := by simp [b]
+  have hbHi : (b : ℝ) ≤ (q * D) * R := by
+    rw [hbEq, mul_assoc]; exact mul_le_mul_of_nonneg_left hBhi hq0.le
   have hproduct : β * n ≤ (e : ℝ) * b := by
-    have heMul : α * ((n : ℝ) - 2 * B) < ((e : ℝ) + 1) * (b + B) :=
-      (div_lt_iff₀ hden).mp (by linarith : α * ((n : ℝ) - 2 * B) / (b + B) < e + 1)
-    have heB : (e : ℝ) * B ≤ (n : ℝ) / A := by
-      apply (le_div_iff₀ hA).mpr
-      have hmul := mul_le_mul_of_nonneg_left hbLo (Nat.cast_nonneg e)
-      have heBpos := mul_nonneg (Nat.cast_nonneg e : (0 : ℝ) ≤ e) hB0.le
-      nlinarith only [hmul, hbudgetN, heBpos]
-    have hcost : (b : ℝ) + 3 * B ≤ δ * n / 8 := by
-      have hm := mul_le_mul_of_nonneg_left hProdSmall hδ.le
-      field_simp at hm
-      nlinarith only [hm, hbH, hBHi]
-    have hnA : (n : ℝ) / A = δ * n / 8 := by dsimp [A]; field_simp
-    rw [hnA] at heB
-    have hgap : β + δ / 2 = α := by dsimp [α, δ]; ring
-    nlinarith only [heMul, heB, hcost, hgap, hα1, hα, hB0, hδ, hn0]
+    have hγeq : γ * (q + 1) = α * q := div_mul_cancel₀ _ hden.ne'
+    have hγM : γ * M ≤ ((e : ℝ) + 1) * q := by
+      apply (mul_le_mul_iff_left₀ hden).mp
+      calc γ * M * (q + 1) = (α * M) * q := by linear_combination (M : ℝ) * hγeq
+           _ ≤ _ := by nlinarith only [mul_le_mul_of_nonneg_right heLo.le hq0.le]
+    rw [hbEq]
+    nlinarith only [hround, mul_le_mul_of_nonneg_left hMlo hγ0.le,
+      mul_le_mul_of_nonneg_right hγM hBpos.le]
+  have heM : (e : ℝ) ≤ M := by
+    nlinarith only [heHi, mul_nonneg (Nat.cast_nonneg e : (0 : ℝ) ≤ e) hq0.le,
+      mul_nonneg (sub_nonneg.mpr hα1.le) (Nat.cast_nonneg M : (0 : ℝ) ≤ M)]
   refine ⟨hn.1, e, b, ?_, ?_, ?_, ?_, hproduct, ?_⟩
   · rw [hratio]
-    exact (mul_le_mul_of_nonneg_right hcE (by positivity)).trans heLower
+    apply (mul_le_mul_of_nonneg_right hcE (by positivity)).trans
+    calc β / (q * D) * (n / R) = β * n / (q * D * R) := by rw [div_mul_div_comm]
+         _ ≤ e := (div_le_iff₀ (by positivity)).mpr
+           (hproduct.trans (mul_le_mul_of_nonneg_left hbHi (Nat.cast_nonneg e)))
   · rw [hratio]
-    exact heUpper.trans (le_mul_of_one_le_left (by positivity) (by linarith))
-  · change c * q ≤ b
-    have hA1 : 1 ≤ A := by dsimp [A, δ]; apply (le_div_iff₀ hδ).mpr; linarith
-    have hqB : q ≤ B := by nlinarith only [hBLo, hK, hq]
-    calc
-      c * q ≤ q := by simpa using mul_le_mul_of_nonneg_right hc1 hq0.le
-      _ ≤ B := hqB
-      _ ≤ A * B := le_mul_of_one_le_left hB0.le hA1
-      _ ≤ b := hbLo
-  · change (b : ℝ) ≤ (H + 1) * q
-    nlinarith only [hbH, hq]
+    apply le_trans _ (mul_le_mul_of_nonneg_right (le_max_right _ _ : 1 / (3*A) ≤ C) (by positivity))
+    have h := (mul_le_mul_of_nonneg_right heM hBpos.le).trans hMhi
+    have hg := mul_le_mul_of_nonneg_left hBlo (Nat.cast_nonneg e : (0 : ℝ) ≤ e)
+    calc (e : ℝ) ≤ n / (3 * A * R) := (le_div_iff₀ (by positivity)).mpr (by nlinarith only [hg, h])
+         _ = _ := by ring
+  · change c * R ≤ b
+    rw [hbEq]
+    nlinarith only [mul_le_mul_of_nonneg_right hcB hR0.le, mul_le_mul_of_nonneg_left hBlo hq0.le]
+  · change (b : ℝ) ≤ C * R
+    exact hbHi.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hR0.le)
   intro p havoid
-  have heta : 0 < 1 / (x + 1) := by positivity
-  have hfinite := finite_avoidance_fraction hα hα1 ha hnB p heta havoid
-  dsimp only at hfinite
-  push_cast at hfinite
-  have hdepth : c * n / x ^ ε ≤
-      (9 / (20 * k)) * ((n : ℝ) - 2 * B) * Real.exp (-7 * k / ((1 / (x + 1)) * B)) := by
-    have hlogx : 0 < Real.log x := Real.log_pos (by linarith)
-    have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-    have hqEq : q * (ε * Real.log x) = x * Real.log 2 := by
-      change (x / (Real.log x / Real.log 2) / ε) * (ε * Real.log x) = x * Real.log 2
-      field_simp
-    have hcoef : 7 * k / ((1 / (x + 1)) * B) ≤ ε * Real.log x := by
-      apply (div_le_iff₀ (by positivity)).mpr
-      rw [one_div_mul_eq_div, ← mul_div_assoc, le_div_iff₀ (by linarith : 0 < x + 1)]
-      have hm := mul_le_mul_of_nonneg_right hBLo (by positivity : 0 ≤ ε * Real.log x)
-      have heq : 20 * K * q * (ε * Real.log x) = 20 * K * (x * Real.log 2) := by rw [mul_assoc, hqEq]
-      rw [heq] at hm
-      have hl2 := mul_le_mul_of_nonneg_left (show (1 / 2 : ℝ) ≤ Real.log 2 by linarith [Real.log_two_gt_d9])
-        (by positivity : 0 ≤ 20 * K * x)
-      have hlast : 7 * k * (x + 1) ≤ 10 * K * x := by
-        dsimp [K]
-        nlinarith only [hx, hk]
-      nlinarith only [hm, hl2, hlast]
-    have hexp : (x ^ ε)⁻¹ ≤ Real.exp (-7 * k / ((1 / (x + 1)) * B)) := by
-      rw [Real.rpow_def_of_pos hx0, ← Real.exp_neg]
-      apply Real.exp_le_exp.mpr
-      have hn := neg_le_neg hcoef
-      simpa only [neg_div, neg_mul, mul_comm (Real.log x)] using hn
-    rw [div_eq_mul_inv]
-    apply mul_le_mul _ hexp (by positivity) (by positivity)
-    have hcoef := mul_le_mul_of_nonneg_right hcDepth hn0.le
-    have hlen := mul_le_mul_of_nonneg_left hcomplete (by positivity : 0 ≤ (9 : ℝ) / (20 * k))
-    calc
-      _ ≤ 9 / (40 * k) * n := hcoef
-      _ = 9 / (20 * k) * ((n : ℝ) / 2) := by field_simp <;> ring
-      _ ≤ _ := hlen
-  have hfailure : B * Real.exp (-(2 - Real.log 3) * ((n : ℝ) / B - 2)) ≤
-      Real.exp (-c * (ε * n / robustnessScale n)) := by
-    have hkap : (1 / 2 : ℝ) ≤ 2 - Real.log 3 := by
-      have hl := Real.log_le_log (by norm_num : (0 : ℝ) < 3) (by norm_num : (3 : ℝ) ≤ 4)
-      have hl4 := Real.log_pow (2 : ℝ) 2
-      norm_num at hl4
-      linarith [Real.log_two_lt_d9]
-    have hlogB : Real.log B ≤ B := (Real.log_le_sub_one_of_pos hB0).trans (by linarith)
-    have hnB4 : (4 : ℝ) ≤ (n : ℝ) / B := (le_div_iff₀ hB0).mpr hBsmall
-    have hquot : (n : ℝ) / (D * q) ≤ (n : ℝ) / B :=
-      div_le_div_of_nonneg_left hn0.le hB0 hBHi
-    have hcost : B + 1 ≤ (n : ℝ) / (4 * D * q) := by
-      apply (le_div_iff₀ (by positivity)).mpr
-      have hm := mul_le_mul_of_nonneg_right hBHi (by positivity : 0 ≤ 4 * D * q)
-      have hql := mul_le_mul_of_nonneg_left hq2 (by positivity : 0 ≤ 4 * D)
-      nlinarith only [hm, hFailSmall, hql]
-    have hm := mul_le_mul_of_nonneg_right hkap (by linarith : 0 ≤ (n : ℝ) / B - 2)
-    have hcf := mul_le_mul_of_nonneg_right hcFail (by positivity : 0 ≤ (n : ℝ) / q)
-    have hexponent : Real.log B - (2 - Real.log 3) * ((n : ℝ) / B - 2) ≤
-        -c * (ε * n / robustnessScale n) := by
-      rw [hratio]
-      have heq : (n : ℝ) / (D * q) = 4 * ((n : ℝ) / (4 * D * q)) := by ring
-      have heq2 : 1 / (4 * D) * ((n : ℝ) / q) = (n : ℝ) / (4 * D * q) := by ring
-      rw [heq] at hquot
-      rw [heq2] at hcf
-      linarith only [hlogB, hm, hquot, hcost, hcf]
-    calc
-      _ = Real.exp (Real.log B - (2 - Real.log 3) * ((n : ℝ) / B - 2)) := by
-        rw [Real.exp_sub, Real.exp_log hB0, neg_mul, Real.exp_neg]
-        rfl
-      _ ≤ _ := Real.exp_le_exp.mpr hexponent
-  have hbound := (show 1 - Real.exp (-c * (ε * n / robustnessScale n)) ≤
-      1 - B * Real.exp (-(2 - Real.log 3) * ((n : ℝ) / B - 2)) by linarith only [hfailure]).trans hfinite
-  apply hbound.trans
+  have heta : 0 < 1 / (L + 1) := by positivity
+  have hfinite := finite_avoidance_fraction hα hα1 hs0 hfull q e heBudget p heta havoid
+  have hprob : c * (ε * n / robustnessScale n) ≤ M := by
+    rw [hratio]
+    apply (mul_le_mul_of_nonneg_right hcP (by positivity)).trans
+    calc 1 / (2 * D) * (n / R) = n / (2 * D * R) := by rw [div_mul_div_comm, one_mul]
+         _ ≤ M := (div_le_iff₀ (by positivity)).mpr (by
+           nlinarith only [hhalf, mul_le_mul_of_nonneg_left hBhi (Nat.cast_nonneg M : (0 : ℝ) ≤ M)])
+  refine (le_trans ?_ hfinite).trans ?_
+  · apply sub_le_sub_left
+    apply Real.exp_le_exp.mpr
+    simpa only [neg_mul] using neg_le_neg hprob
   apply FiniteLaw.probability_mono
   intro sets hs
-  exact (hs e b hb hbudget).mono le_rfl hdepth
+  apply hs.mono le_rfl
+  have hexp : (L ^ ε)⁻¹ ≤ Real.exp (-k / (1 / (L + 1) * s / 3)) := by
+    rw [Real.rpow_def_of_pos (by linarith : 0 < L), ← Real.exp_neg]
+    apply Real.exp_le_exp.mpr
+    rw [neg_div]
+    apply neg_le_neg
+    apply (div_le_iff₀ (by positivity)).mpr
+    have hh := (div_le_iff₀ (by positivity)).mp hsLo
+    field_simp
+    nlinarith only [hh]
+  change c * n / L ^ ε ≤ s * (M / k * Real.exp (-k / (1 / (L + 1) * s / 3)))
+  rw [div_eq_mul_inv, ← mul_assoc]
+  apply mul_le_mul _ hexp (by positivity) (by positivity)
+  have hh := mul_le_mul_of_nonneg_right hcD hn0.le
+  calc c * n ≤ 1 / (6 * k) * n := hh
+       _ ≤ s * (M / k) := by
+         field_simp
+         rw [hBR] at hhalf
+         nlinarith only [hhalf]
 
 end ProofOfSpace.DRSample

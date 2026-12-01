@@ -41,6 +41,19 @@ theorem drParentLaw_weight_statement {n : ℕ} (hn : 0 < n) (v u : Fin n) :
   · simp [drParentLaw, v.isLt, hv, drsampleParentProbability,
       FiniteLaw.pure, Fin.ext_iff]
 
+-- At the first power-of-two boundary there are three buckets. The last two
+-- both contain length three. A ceiling-only bucket count would give 1/4 here.
+example : drsampleParentProbability (3 : Fin 4) 0 = 1 / 3 := by
+  have b₁ : drsampleBucket 3 1 = {2} := by decide
+  have b₂ : drsampleBucket 3 2 = {2, 3} := by decide
+  have b₃ : drsampleBucket 3 3 = {2, 3} := by decide
+  change (∑ k : Fin 3, (1 : ℝ) / 3 * ∑ r ∈ drsampleBucket 3 (k.val + 1),
+    if 3 - r.val = 0 then 1 / ((drsampleBucket 3 (k.val + 1)).card : ℝ) else 0) = 1 / 3
+  have hcard : (#({2, 3} : Finset (Fin 4))) = 2 := by decide
+  have hempty : ({2} : Finset (Fin 4)).filter (fun x => 3 - x.val = 0) = ∅ := by decide
+  rw [Fin.sum_univ_three]
+  norm_num [b₁, b₂, b₃, Fin.isValue, hcard, hempty]
+
 /-- Independent choices under the public finite-sum formula have total mass one. -/
 theorem drsampleProbability_eq {n : ℕ} (hn : 0 < n)
     (event : (Fin n → Fin n) → Prop) :

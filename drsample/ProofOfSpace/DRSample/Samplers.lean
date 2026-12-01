@@ -10,15 +10,17 @@ the deployed implementation.
 namespace ProofOfSpace.DRSample
 open Finset Classical
 
-theorem dr_bucket_cover (j : ℕ) : Nat.clog 2 (1 * j) ≤ Nat.clog 2 (j + 1) := by
-  simpa only [one_mul] using Nat.clog_mono_right 2 (Nat.le_succ j)
+theorem dr_bucket_cover (j : ℕ) : Nat.clog 2 (1 * j) ≤ Nat.log 2 (j + 1) + 1 := by
+  rw [one_mul]
+  apply Nat.clog_le_of_le_pow
+  exact (Nat.le_succ j).trans (Nat.lt_pow_succ_log_self (by decide : 1 < 2) (j + 1)).le
 
-theorem dr_bucket_count_pos {j : ℕ} (hj : 2 ≤ j) : 0 < Nat.clog 2 (j + 1) :=
-  Nat.clog_pos (by norm_num) (by omega)
+theorem dr_bucket_count_pos {j : ℕ} (_hj : 2 ≤ j) : 0 < Nat.log 2 (j + 1) + 1 :=
+  Nat.succ_pos _
 
 noncomputable def drParentLaw {n : ℕ} (hn : 0 < n) (j : ℕ) : FiniteLaw (Fin n) :=
   if hj : j < n then
-    if hj2 : 2 ≤ j then contractedBucketLaw true 1 j (Nat.clog 2 (j + 1))
+    if hj2 : 2 ≤ j then contractedBucketLaw true 1 j (Nat.log 2 (j + 1) + 1)
       (by norm_num) hj (by omega) (dr_bucket_count_pos hj2)
     else FiniteLaw.pure ⟨0, hn⟩
   else FiniteLaw.pure ⟨0, hn⟩
@@ -34,16 +36,17 @@ theorem logb_two_ge_one {n : ℕ} (hn : 2 ≤ n) : 1 ≤ Real.logb 2 n := by
   apply (Real.le_logb_iff_rpow_le (by norm_num) (by positivity)).mpr
   simpa using (show (2 : ℝ) ≤ n by exact_mod_cast hn)
 
+theorem dr_bucket_count_le_sharp {j n : ℕ} (hj : j < n) (_hn : 2 ≤ n) :
+    ((Nat.log 2 (j + 1) + 1 : ℕ) : ℝ) ≤ Real.logb 2 n + 1 := by
+  push_cast
+  apply add_le_add_left
+  have h := Real.natLog_le_logb (j + 1) 2
+  push_cast at h
+  exact h.trans (Real.logb_le_logb_of_le (by norm_num) (by positivity) (by exact_mod_cast hj))
+
 theorem dr_bucket_count_le {j n : ℕ} (hj : j < n) (hn : 2 ≤ n) :
-    ((Nat.clog 2 (j + 1) : ℕ) : ℝ) ≤ 2 * Real.logb 2 n := by
-  by_cases hj0 : j = 0
-  · have hlog := logb_two_ge_one (show 2 ≤ n by omega)
-    simp only [hj0, Nat.zero_add, Nat.clog_one_right, Nat.cast_zero]
-    linarith
-  · have hbound := bucketCount_real_bound_sharp (show 2 ≤ j + 1 by omega)
-      (show j + 1 ≤ n by omega)
-    have hlog := logb_two_ge_one hn
-    linarith
+    ((Nat.log 2 (j + 1) + 1 : ℕ) : ℝ) ≤ 2 * Real.logb 2 n := by
+  linarith [dr_bucket_count_le_sharp hj (by omega), logb_two_ge_one hn]
 
 theorem drParentLaw_weight_ge {n : ℕ} (hn : 0 < n) {j : ℕ} (hj : j < n)
     (u : Fin n) (hu : u.val + 2 ≤ j) :
@@ -55,7 +58,7 @@ theorem drParentLaw_weight_ge {n : ℕ} (hn : 0 < n) {j : ℕ} (hj : j < n)
     (by omega) (dr_bucket_count_pos hj2) (dr_bucket_cover j) u hu)
   rw [div_div]
   have hc := dr_bucket_count_le hj hn2
-  have hB : (0 : ℝ) < (Nat.clog 2 (j + 1) : ℕ) := by exact_mod_cast dr_bucket_count_pos hj2
+  have hB : (0 : ℝ) < (Nat.log 2 (j + 1) + 1 : ℕ) := by exact_mod_cast dr_bucket_count_pos hj2
   have hr : (0 : ℝ) < (j - u.val : ℕ) := by exact_mod_cast (show 0 < j - u.val by omega)
   apply one_div_le_one_div_of_le (by positivity)
   nlinarith
@@ -96,15 +99,8 @@ theorem logb_two_ge_two {n : ℕ} (hn : 4 ≤ n) : 2 ≤ Real.logb 2 n := by
   exact_mod_cast hn
 
 theorem dr_bucket_count_le_three_halves {j n : ℕ} (hj : j < n) (hn : 4 ≤ n) :
-    ((Nat.clog 2 (j + 1) : ℕ) : ℝ) ≤ (3 / 2 : ℝ) * Real.logb 2 n := by
-  by_cases hj0 : j = 0
-  · have hlog := logb_two_ge_one (show 2 ≤ n by omega)
-    simp only [hj0, Nat.zero_add, Nat.clog_one_right, Nat.cast_zero]
-    linarith
-  · have hbound := bucketCount_real_bound_sharp (show 2 ≤ j + 1 by omega)
-      (show j + 1 ≤ n by omega)
-    have hlog := logb_two_ge_two hn
-    linarith
+    ((Nat.log 2 (j + 1) + 1 : ℕ) : ℝ) ≤ (3 / 2 : ℝ) * Real.logb 2 n := by
+  linarith [dr_bucket_count_le_sharp hj (by omega), logb_two_ge_two hn]
 
 theorem drParentLaw_weight_ge_three {n : ℕ} (hn : 4 ≤ n) {j : ℕ} (hj : j < n)
     (u : Fin n) (hu : u.val + 2 ≤ j) :
@@ -115,7 +111,7 @@ theorem drParentLaw_weight_ge_three {n : ℕ} (hn : 4 ≤ n) {j : ℕ} (hj : j <
     (by omega) (dr_bucket_count_pos hj2) (dr_bucket_cover j) u hu)
   rw [div_div]
   have hc := dr_bucket_count_le_three_halves hj hn
-  have hB : (0 : ℝ) < (Nat.clog 2 (j + 1) : ℕ) := by exact_mod_cast dr_bucket_count_pos hj2
+  have hB : (0 : ℝ) < (Nat.log 2 (j + 1) + 1 : ℕ) := by exact_mod_cast dr_bucket_count_pos hj2
   have hr : (0 : ℝ) < (j - u.val : ℕ) := by exact_mod_cast (show 0 < j - u.val by omega)
   apply one_div_le_one_div_of_le (by positivity)
   nlinarith
@@ -180,16 +176,6 @@ theorem filecoinIncomingLaw_avoidance_three {n : ℕ} (hn : 5 ≤ n) {j : ℕ} (
     positivity
   exact mul_le_mul_of_nonneg_right (neg_le_neg hc) hw
 
-theorem dr_bucket_count_le_sharp {j n : ℕ} (hj : j < n) (hn : 2 ≤ n) :
-    ((Nat.clog 2 (j + 1) : ℕ) : ℝ) ≤ Real.logb 2 n + 1 := by
-  by_cases hj0 : j = 0
-  · have hlog := logb_two_ge_one (show 2 ≤ n by omega)
-    simp only [hj0, Nat.zero_add, Nat.clog_one_right, Nat.cast_zero]
-    linarith
-  · have hbound := bucketCount_real_bound_sharp (show 2 ≤ j + 1 by omega)
-      (show j + 1 ≤ n by omega)
-    exact hbound
-
 theorem drParentLaw_weight_ge_sharp {n : ℕ} (hn : 0 < n) {j : ℕ} (hj : j < n)
     (u : Fin n) (hu : u.val + 2 ≤ j) :
     (1 / (Real.logb 2 n + 1)) / (j - u.val : ℕ) ≤ (drParentLaw hn j).weight u := by
@@ -200,7 +186,7 @@ theorem drParentLaw_weight_ge_sharp {n : ℕ} (hn : 0 < n) {j : ℕ} (hj : j < n
     (by omega) (dr_bucket_count_pos hj2) (dr_bucket_cover j) u hu)
   rw [div_div]
   have hc := dr_bucket_count_le_sharp hj hn2
-  have hB : (0 : ℝ) < (Nat.clog 2 (j + 1) : ℕ) := by exact_mod_cast dr_bucket_count_pos hj2
+  have hB : (0 : ℝ) < (Nat.log 2 (j + 1) + 1 : ℕ) := by exact_mod_cast dr_bucket_count_pos hj2
   have hr : (0 : ℝ) < (j - u.val : ℕ) := by exact_mod_cast (show 0 < j - u.val by omega)
   apply one_div_le_one_div_of_le (by positivity)
   nlinarith

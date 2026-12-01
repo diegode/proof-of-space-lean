@@ -1,5 +1,6 @@
 import ProofOfSpace.DRSample.Fractional
 import ProofOfSpace.DRSample.GeneralParameters
+import ProofOfSpace.DRSample.MultiSamplerRegistry
 
 /-! # Fractional robustness of DRSample and BucketSample
 
