@@ -135,8 +135,6 @@ for it or a newly proved graph cost theorem.
 
 [FilecoinCrushNumerics.lean](ProofOfSpace/FilecoinCrushNumerics.lean) proves the
 exact rational maximum and `b_max = 8`.
-[FILECOIN_CRUSH_ALLOWANCE.md](FILECOIN_CRUSH_ALLOWANCE.md) gives the enumeration,
-assumptions, and reproducible calculation command.
 
 ## Probability and scope
 
